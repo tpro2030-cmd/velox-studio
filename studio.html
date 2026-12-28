@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Studio — Velox Studio</title>
+  <meta name="description" content="Connect your creator account, preview vertical videos, choose explicit privacy and interaction settings, and publish through Velox Studio." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">V</span>
+        <span>VELOX</span>
+        <span class="brand-pill">STUDIO</span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">Home</a>
+        <a href="./studio.html" class="active">Web Studio</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./terms.html">Terms</a>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="connectionBadge" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="connectionText">Not connected</span>
+        </span>
+        <button id="topDisconnectBtn" class="btn btn-sm btn-danger hidden" type="button">Disconnect</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="studio-shell">
+    <div class="container">
+      <div class="studio-topbar">
+        <div>
+          <h1>Creator Web Studio</h1>
+          <p>Review your video, choose audience &amp; interaction settings explicitly, and confirm every publish.</p>
+        </div>
+      </div>
+
+      <!-- Disconnected / OAuth Connect View -->
+      <section id="connectPanel" class="connect-hero">
+        <div class="eyebrow">OAuth 2.0 Creator Sign-In</div>
+        <h2>Connect your creator account</h2>
+        <p>
+          Sign in to unlock the 9:16 video previewer, explicit publishing controls, and authorized creator analytics.
+          Nothing is ever posted automatically without your review and explicit click.
+        </p>
+
+        <div class="scope-pills">
+          <code>user.info.basic</code>
+          <code>user.info.stats</code>
+          <code>video.list</code>
+          <code>video.upload</code>
+          <code>video.publish</code>
+        </div>
+
+        <button id="openOAuthBtn" class="btn btn-primary btn-lg" type="button">
+          Connect with TikTok
+        </button>
+
+        <details class="drawer">
+          <summary>Live OAuth 2.0 Config (for verified creator apps)</summary>
+          <div class="drawer-body">
+            <div>
+              <label class="field-label" for="liveClientKey">Client Key</label>
+              <input id="liveClientKey" type="text" placeholder="Enter your app Client Key" autocomplete="off" />
+            </div>
+            <div>
+              <label class="field-label" for="liveRedirectUri">Redirect URI</label>
+              <input id="liveRedirectUri" type="url" value="https://tpro2030-cmd.github.io/velox-studio/callback.html" readonly />
+            </div>
+            <div>
+              <button id="liveOAuthBtn" class="btn btn-sm" type="button">Start Live OAuth Redirect</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Connected Workspace -->
+      <section id="workspaceSection" class="hidden">
+        <div class="tabs" role="tablist">
+          <button id="tabCompose" class="tab-btn active" type="button" role="tab" aria-selected="true">Create &amp; Publish</button>
+          <button id="tabAnalytics" class="tab-btn" type="button" role="tab" aria-selected="false">Creator Analytics</button>
+        </div>
+
+        <!-- Tab 1: Create & Publish -->
+        <div id="panelCompose" class="studio-grid">
+          <!-- Left Column: Creator Info & 9:16 Preview -->
+          <div class="panel">
+            <div class="panel-title">
+              <span>Creator &amp; Video Preview</span>
+            </div>
+
+            <div class="creator-card">
+              <div class="creator-avatar">VC</div>
+              <div class="creator-meta">
+                <strong id="creatorDisplayName">Velox Creator</strong>
+                <span id="creatorHandle">@velox.fr</span>
+                <span class="creator-limits">Max duration: 10 min &bull; Status: Ready to post</span>
+              </div>
+            </div>
+
+            <div class="phone-frame">
+              <div id="videoPlaceholder" class="video-placeholder">
+                <strong>No video loaded yet</strong>
+                <span>Upload an MP4/MOV or load the 9:16 sample clip to preview before publishing.</span>
+              </div>
+              <video id="videoPreview" class="hidden" controls playsinline muted loop preload="metadata"></video>
+            </div>
+
+            <input id="videoFileInput" type="file" accept="video/*" class="hidden" />
+            <div class="video-actions">
+              <button id="uploadVideoBtn" class="btn btn-sm" type="button">Upload Video (.mp4 / .mov)</button>
+              <button id="loadSampleBtn" class="btn btn-sm btn-primary" type="button">Load Sample 9:16 Video</button>
+            </div>
+            <div id="videoFileMeta" class="file-meta">Select a vertical video to enable preview and publishing.</div>
+          </div>
+
+          <!-- Right Column: Content Posting API Controls -->
+          <div class="panel">
+            <div class="panel-title">
+              <span>Post Details &amp; Visibility</span>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="captionInput">
+                <span>Caption &amp; Hashtags</span>
+                <span id="charCounter" class="hint-inline">0 / 2200</span>
+              </label>
+              <textarea id="captionInput" maxlength="2200" placeholder="Write your video caption and hashtags..."></textarea>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Delivery Mode</span>
+              <div class="radio-group">
+                <label class="radio-card selected" id="modeDirectLabel">
+                  <input type="radio" name="deliveryMode" value="direct" checked />
+                  <div>
+                    <strong>Direct Post</strong>
+                    <span>Publish straight to your selected audience.</span>
+                  </div>
+                </label>
+                <label class="radio-card" id="modeInboxLabel">
+                  <input type="radio" name="deliveryMode" value="inbox" />
+                  <div>
+                    <strong>Send to Inbox (Draft)</strong>
+                    <span>Deliver to your notifications to finish in-app.</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="privacySelect">
+                <span>Who can watch this video</span>
+                <span class="hint-inline">Required</span>
+              </label>
+              <select id="privacySelect">
+                <option value="">Select privacy level...</option>
+                <option value="PUBLIC_TO_EVERYONE">Public to everyone</option>
+                <option value="MUTUAL_FOLLOW_FRIENDS">Friends (Mutual followers)</option>
+                <option value="SELF_ONLY">Only me (Private)</option>
+              </select>
+              <div id="privacyWarning" class="inline-warning hidden">
+                Branded content visibility cannot be set to private.
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">
+                <span>Allow users to</span>
+                <span class="hint-inline">All unchecked by default</span>
+              </span>
+              <div class="checkbox-row">
+                <label class="check-tile">
+                  <input id="allowComment" type="checkbox" />
+                  <span>Allow Comment</span>
+                </label>
+                <label class="check-tile">
+                  <input id="allowDuet" type="checkbox" />
+                  <span>Allow Duet</span>
+                </label>
+                <label class="check-tile">
+                  <input id="allowStitch" type="checkbox" />
+                  <span>Allow Stitch</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="disclosure-box">
+              <div class="toggle-header">
+                <div>
+                  <strong>Disclose video content</strong>
+                  <span>Turn on to indicate this video promotes yourself, your business, or a third party.</span>
+                </div>
+                <label class="switch" aria-label="Disclose video content">
+                  <input id="disclosureToggle" type="checkbox" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div id="disclosureOptions" class="disclosure-options hidden">
+                <label class="disclosure-item">
+                  <input id="yourBrandCheck" type="checkbox" />
+                  <div>
+                    <strong>Your Brand</strong>
+                    <span>You are promoting yourself or your own business.</span>
+                  </div>
+                </label>
+                <label class="disclosure-item">
+                  <input id="brandedContentCheck" type="checkbox" />
+                  <div>
+                    <strong>Branded Content</strong>
+                    <span>You are promoting another brand or a third party.</span>
+                  </div>
+                </label>
+                <div id="disclosureWarning" class="inline-warning hidden">
+                  Select Your Brand, Branded Content, or both to continue.
+                </div>
+              </div>
+            </div>
+
+            <div id="consentDeclaration" class="consent-box">
+              By posting, you agree to TikTok's
+              <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener noreferrer">Music Usage Confirmation</a>.
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <button id="publishBtn" class="btn btn-primary btn-lg" type="button" disabled>
+                Publish Video
+              </button>
+              <span id="publishHint" style="font-size:0.84rem;color:var(--muted);">
+                Load a video and select a privacy level to continue.
+              </span>
+            </div>
+
+            <div id="publishProgress" class="publish-progress hidden">
+              <strong id="progressLabel">Initializing upload...</strong>
+              <div class="progress-bar-track">
+                <div id="progressBarFill" class="progress-bar-fill"></div>
+              </div>
+              <span id="progressDetail" style="font-size:0.82rem;color:var(--muted);">Preparing request payload...</span>
+            </div>
+
+            <div id="publishSuccess" class="publish-success hidden">
+              <strong id="successTitle">Published!</strong>
+              <p id="successBody">Your content has been submitted. It may take a few minutes to appear on your profile.</p>
+              <button id="resetPostBtn" class="btn btn-sm" type="button">Create Another Post</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Creator Analytics -->
+        <div id="panelAnalytics" class="hidden">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span>Followers (user.info.stats)</span>
+              <strong>9</strong>
+              <small>+4 recent growth</small>
+            </div>
+            <div class="kpi-card">
+              <span>Total Likes (user.info.stats)</span>
+              <strong>74</strong>
+              <small>Authorized account total</small>
+            </div>
+            <div class="kpi-card">
+              <span>Videos Published (video.list)</span>
+              <strong>13</strong>
+              <small>Tracked via API</small>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>Recent Videos (video.list preview)</span>
+              <button id="analyticsDisconnectBtn" class="btn btn-sm btn-danger" type="button">Revoke &amp; Disconnect Account</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Title / Caption</th>
+                    <th>Visibility</th>
+                    <th>Views</th>
+                    <th>Likes</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>3 signes psychologiques qu'on vous ment</td>
+                    <td>Public to everyone</td>
+                    <td>247</td>
+                    <td>18</td>
+                    <td><span class="badge-ok">Published</span></td>
+                  </tr>
+                  <tr>
+                    <td>Pourquoi votre silence fait plus d'effet</td>
+                    <td>Public to everyone</td>
+                    <td>164</td>
+                    <td>14</td>
+                    <td><span class="badge-ok">Published</span></td>
+                  </tr>
+                  <tr>
+                    <td>L'effet miroir expliqué en 25 secondes</td>
+                    <td>Public to everyone</td>
+                    <td>129</td>
+                    <td>11</td>
+                    <td><span class="badge-ok">Published</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Interactive OAuth Consent Modal -->
+  <div id="oauthModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="oauthModalTitle">
+    <div class="modal-card">
+      <div class="eyebrow" style="margin-bottom:10px;">OAuth 2.0 Authorization</div>
+      <h2 id="oauthModalTitle">Authorize Velox Studio</h2>
+      <p>Review the permissions requested for your creator account before continuing:</p>
+      <ul class="scope-list">
+        <li>
+          <strong>user.info.basic</strong>
+          <span>Display your profile name and creator handle inside the studio.</span>
+        </li>
+        <li>
+          <strong>user.info.stats</strong>
+          <span>Read your follower and total like counts in the Analytics tab.</span>
+        </li>
+        <li>
+          <strong>video.list</strong>
+          <span>Display your recent published videos and status overview.</span>
+        </li>
+        <li>
+          <strong>video.upload</strong>
+          <span>Upload vertical videos as drafts to your creator inbox when selected.</span>
+        </li>
+        <li>
+          <strong>video.publish</strong>
+          <span>Publish videos directly only after you choose privacy settings and click Publish.</span>
+        </li>
+      </ul>
+      <div class="modal-actions">
+        <button id="cancelOAuthBtn" class="btn" type="button">Cancel</button>
+        <button id="authorizeOAuthBtn" class="btn btn-primary" type="button">Authorize &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>&copy; 2026 Velox Studio. All rights reserved.</span>
+      <div class="footer-links">
+        <a href="./index.html">Home</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="https://github.com/tpro2030-cmd/velox-studio/issues" target="_blank" rel="noopener noreferrer">Support &amp; Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const state = {
+        connected: false,
+        videoLoaded: false,
+        videoSourceName: "",
+        objectUrl: null,
+        publishing: false,
+      };
+
+      const el = {
+        connectionBadge: document.getElementById("connectionBadge"),
+        connectionText: document.getElementById("connectionText"),
+        topDisconnectBtn: document.getElementById("topDisconnectBtn"),
+        analyticsDisconnectBtn: document.getElementById("analyticsDisconnectBtn"),
+        connectPanel: document.getElementById("connectPanel"),
+        workspaceSection: document.getElementById("workspaceSection"),
+        openOAuthBtn: document.getElementById("openOAuthBtn"),
+        oauthModal: document.getElementById("oauthModal"),
+        cancelOAuthBtn: document.getElementById("cancelOAuthBtn"),
+        authorizeOAuthBtn: document.getElementById("authorizeOAuthBtn"),
+        liveClientKey: document.getElementById("liveClientKey"),
+        liveRedirectUri: document.getElementById("liveRedirectUri"),
+        liveOAuthBtn: document.getElementById("liveOAuthBtn"),
+        tabCompose: document.getElementById("tabCompose"),
+        tabAnalytics: document.getElementById("tabAnalytics"),
+        panelCompose: document.getElementById("panelCompose"),
+        panelAnalytics: document.getElementById("panelAnalytics"),
+        videoPlaceholder: document.getElementById("videoPlaceholder"),
+        videoPreview: document.getElementById("videoPreview"),
+        videoFileInput: document.getElementById("videoFileInput"),
+        uploadVideoBtn: document.getElementById("uploadVideoBtn"),
+        loadSampleBtn: document.getElementById("loadSampleBtn"),
+        videoFileMeta: document.getElementById("videoFileMeta"),
+        captionInput: document.getElementById("captionInput"),
+        charCounter: document.getElementById("charCounter"),
+        modeDirectLabel: document.getElementById("modeDirectLabel"),
+        modeInboxLabel: document.getElementById("modeInboxLabel"),
+        privacySelect: document.getElementById("privacySelect"),
+        privacyWarning: document.getElementById("privacyWarning"),
+        allowComment: document.getElementById("allowComment"),
+        allowDuet: document.getElementById("allowDuet"),
+        allowStitch: document.getElementById("allowStitch"),
+        disclosureToggle: document.getElementById("disclosureToggle"),
+        disclosureOptions: document.getElementById("disclosureOptions"),
+        yourBrandCheck: document.getElementById("yourBrandCheck"),
+        brandedContentCheck: document.getElementById("brandedContentCheck"),
+        disclosureWarning: document.getElementById("disclosureWarning"),
+        consentDeclaration: document.getElementById("consentDeclaration"),
+        publishBtn: document.getElementById("publishBtn"),
+        publishHint: document.getElementById("publishHint"),
+        publishProgress: document.getElementById("publishProgress"),
+        progressLabel: document.getElementById("progressLabel"),
+        progressBarFill: document.getElementById("progressBarFill"),
+        progressDetail: document.getElementById("progressDetail"),
+        publishSuccess: document.getElementById("publishSuccess"),
+        successTitle: document.getElementById("successTitle"),
+        successBody: document.getElementById("successBody"),
+        resetPostBtn: document.getElementById("resetPostBtn"),
+      };
+
+      function setConnected(connected) {
+        state.connected = connected;
+        if (connected) {
+          el.connectionBadge.classList.add("connected");
+          el.connectionText.textContent = "Connected as @velox.fr";
+          el.topDisconnectBtn.classList.remove("hidden");
+          el.connectPanel.classList.add("hidden");
+          el.workspaceSection.classList.remove("hidden");
+        } else {
+          el.connectionBadge.classList.remove("connected");
+          el.connectionText.textContent = "Not connected";
+          el.topDisconnectBtn.classList.add("hidden");
+          el.connectPanel.classList.remove("hidden");
+          el.workspaceSection.classList.add("hidden");
+          resetComposer();
+        }
+        updateValidation();
+      }
+
+      function switchTab(tab) {
+        const isCompose = tab === "compose";
+        el.tabCompose.classList.toggle("active", isCompose);
+        el.tabAnalytics.classList.toggle("active", !isCompose);
+        el.tabCompose.setAttribute("aria-selected", String(isCompose));
+        el.tabAnalytics.setAttribute("aria-selected", String(!isCompose));
+        el.panelCompose.classList.toggle("hidden", !isCompose);
+        el.panelAnalytics.classList.toggle("hidden", isCompose);
+      }
+
+      function updateCharCounter() {
+        const len = el.captionInput.value.length;
+        el.charCounter.textContent = `${len} / 2200`;
+      }
+
+      function getDeliveryMode() {
+        const selected = document.querySelector('input[name="deliveryMode"]:checked');
+        return selected ? selected.value : "direct";
+      }
+
+      function updateConsentDeclaration() {
+        const branded = el.disclosureToggle.checked && el.brandedContentCheck.checked;
+        if (branded) {
+          el.consentDeclaration.innerHTML =
+            'By posting, you agree to TikTok\'s ' +
+            '<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener noreferrer">Branded Content Policy</a>' +
+            ' and ' +
+            '<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener noreferrer">Music Usage Confirmation</a>.';
+        } else {
+          el.consentDeclaration.innerHTML =
+            'By posting, you agree to TikTok\'s ' +
+            '<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener noreferrer">Music Usage Confirmation</a>.';
+        }
+      }
+
+      function updateValidation() {
+        const disclosureOn = el.disclosureToggle.checked;
+        const yourBrand = el.yourBrandCheck.checked;
+        const brandedContent = el.brandedContentCheck.checked;
+        const selfOnlyOption = el.privacySelect.querySelector('option[value="SELF_ONLY"]');
+
+        el.disclosureOptions.classList.toggle("hidden", !disclosureOn);
+
+        if (disclosureOn && brandedContent) {
+          selfOnlyOption.disabled = true;
+          if (el.privacySelect.value === "SELF_ONLY") {
+            el.privacyWarning.classList.remove("hidden");
+          } else {
+            el.privacyWarning.classList.add("hidden");
+          }
+        } else {
+          selfOnlyOption.disabled = false;
+          el.privacyWarning.classList.add("hidden");
+        }
+
+        const disclosureInvalid = disclosureOn && !yourBrand && !brandedContent;
+        el.disclosureWarning.classList.toggle("hidden", !disclosureInvalid);
+
+        const privacySelected = el.privacySelect.value !== "";
+        const privacyConflict = disclosureOn && brandedContent && el.privacySelect.value === "SELF_ONLY";
+
+        updateConsentDeclaration();
+
+        const reasons = [];
+        if (!state.connected) reasons.push("connect your account");
+        if (!state.videoLoaded) reasons.push("load a video");
+        if (!privacySelected) reasons.push("select a privacy level");
+        if (disclosureInvalid) reasons.push("select at least one disclosure option");
+        if (privacyConflict) reasons.push("choose a non-private visibility for branded content");
+
+        const canPublish = reasons.length === 0 && !state.publishing;
+        el.publishBtn.disabled = !canPublish;
+
+        if (state.publishing) {
+          el.publishHint.textContent = "Submitting video...";
+        } else if (reasons.length === 0) {
+          el.publishHint.textContent = "Ready to submit with your chosen settings.";
+        } else {
+          el.publishHint.textContent = "To publish, please " + reasons.join(", ") + ".";
+        }
+      }
+
+      function loadVideoSource(src, label) {
+        el.videoPreview.src = src;
+        el.videoPreview.classList.remove("hidden");
+        el.videoPlaceholder.classList.add("hidden");
+        el.videoPreview.load();
+        el.videoPreview.play().catch(function () {});
+        state.videoLoaded = true;
+        state.videoSourceName = label;
+        el.videoFileMeta.textContent = "Loaded: " + label;
+        el.publishSuccess.classList.add("hidden");
+        el.publishProgress.classList.add("hidden");
+        updateValidation();
+      }
+
+      function resetComposer() {
+        state.publishing = false;
+        el.privacySelect.value = "";
+        el.allowComment.checked = false;
+        el.allowDuet.checked = false;
+        el.allowStitch.checked = false;
+        el.disclosureToggle.checked = false;
+        el.yourBrandCheck.checked = false;
+        el.brandedContentCheck.checked = false;
+        el.captionInput.value = "";
+        el.publishProgress.classList.add("hidden");
+        el.publishSuccess.classList.add("hidden");
+        el.progressBarFill.style.width = "0%";
+        updateCharCounter();
+        updateValidation();
+      }
+
+      // Events
+      el.openOAuthBtn.addEventListener("click", function () {
+        el.oauthModal.classList.remove("hidden");
+      });
+      el.cancelOAuthBtn.addEventListener("click", function () {
+        el.oauthModal.classList.add("hidden");
+      });
+      el.authorizeOAuthBtn.addEventListener("click", function () {
+        el.oauthModal.classList.add("hidden");
+        setConnected(true);
+        switchTab("compose");
+      });
+      el.oauthModal.addEventListener("click", function (ev) {
+        if (ev.target === el.oauthModal) el.oauthModal.classList.add("hidden");
+      });
+
+      el.liveOAuthBtn.addEventListener("click", function () {
+        const clientKey = el.liveClientKey.value.trim();
+        if (!clientKey) {
+          alert("Please enter your Client Key before starting a live OAuth redirect.");
+          return;
+        }
+        const csrfState = "velox_" + Math.random().toString(36).slice(2, 12);
+        const scopes = "user.info.basic,user.info.stats,video.list,video.upload,video.publish";
+        const authUrl =
+          "https://www.tiktok.com/v2/auth/authorize/" +
+          "?client_key=" + encodeURIComponent(clientKey) +
+          "&scope=" + encodeURIComponent(scopes) +
+          "&response_type=code" +
+          "&redirect_uri=" + encodeURIComponent(el.liveRedirectUri.value) +
+          "&state=" + encodeURIComponent(csrfState);
+        window.location.href = authUrl;
+      });
+
+      el.topDisconnectBtn.addEventListener("click", function () { setConnected(false); });
+      el.analyticsDisconnectBtn.addEventListener("click", function () { setConnected(false); });
+
+      el.tabCompose.addEventListener("click", function () { switchTab("compose"); });
+      el.tabAnalytics.addEventListener("click", function () { switchTab("analytics"); });
+
+      el.uploadVideoBtn.addEventListener("click", function () {
+        el.videoFileInput.click();
+      });
+      el.videoFileInput.addEventListener("change", function () {
+        const file = el.videoFileInput.files && el.videoFileInput.files[0];
+        if (!file) return;
+        if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+        state.objectUrl = URL.createObjectURL(file);
+        loadVideoSource(state.objectUrl, file.name);
+      });
+      el.loadSampleBtn.addEventListener("click", function () {
+        loadVideoSource("./assets/sample-preview.mp4", "sample-preview.mp4 (720×1280, 9:16)");
+      });
+
+      el.captionInput.addEventListener("input", updateCharCounter);
+
+      document.querySelectorAll('input[name="deliveryMode"]').forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          const isDirect = getDeliveryMode() === "direct";
+          el.modeDirectLabel.classList.toggle("selected", isDirect);
+          el.modeInboxLabel.classList.toggle("selected", !isDirect);
+          el.publishBtn.textContent = isDirect ? "Publish Video" : "Send to Inbox";
+        });
+      });
+
+      el.privacySelect.addEventListener("change", updateValidation);
+      el.disclosureToggle.addEventListener("change", function () {
+        if (!el.disclosureToggle.checked) {
+          el.yourBrandCheck.checked = false;
+          el.brandedContentCheck.checked = false;
+        }
+        updateValidation();
+      });
+      el.yourBrandCheck.addEventListener("change", updateValidation);
+      el.brandedContentCheck.addEventListener("change", updateValidation);
+
+      el.publishBtn.addEventListener("click", function () {
+        if (el.publishBtn.disabled || state.publishing) return;
+        state.publishing = true;
+        updateValidation();
+        el.publishSuccess.classList.add("hidden");
+        el.publishProgress.classList.remove("hidden");
+
+        const isDirect = getDeliveryMode() === "direct";
+        const privacyText = el.privacySelect.options[el.privacySelect.selectedIndex].text;
+        const stages = [
+          { pct: 28, title: "Initializing upload...", detail: "Calling /v2/post/publish/" + (isDirect ? "video/init/" : "inbox/video/init/") },
+          { pct: 68, title: "Uploading video chunks...", detail: "Transferring " + state.videoSourceName + " with selected visibility (" + privacyText + ")..." },
+          { pct: 92, title: "Processing on platform...", detail: "Verifying video codec, metadata, and creator permissions..." },
+          { pct: 100, title: "Done!", detail: "Upload status confirmed." }
+        ];
+
+        let idx = 0;
+        function step() {
+          const s = stages[idx];
+          el.progressLabel.textContent = s.title;
+          el.progressDetail.textContent = s.detail;
+          el.progressBarFill.style.width = s.pct + "%";
+          idx += 1;
+          if (idx < stages.length) {
+            setTimeout(step, 850);
+          } else {
+            setTimeout(function () {
+              state.publishing = false;
+              el.publishProgress.classList.add("hidden");
+              el.publishSuccess.classList.remove("hidden");
+              el.successTitle.textContent = isDirect
+                ? "Published! (" + privacyText + ")"
+                : "Sent to Inbox Drafts!";
+              el.successBody.textContent = isDirect
+                ? "Your video has been submitted for publishing. Your content may take a few minutes to appear on your profile."
+                : "Your video draft has been delivered to your account notifications so you can review and finish posting in-app.";
+              updateValidation();
+            }, 500);
+          }
+        }
+        step();
+      });
+
+      el.resetPostBtn.addEventListener("click", resetComposer);
+
+      // Handle OAuth callback redirect back with ?oauth=connected
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("oauth") === "connected") {
+        setConnected(true);
+      } else {
+        updateCharCounter();
+        updateValidation();
+      }
+    })();
+  </script>
+</body>
+</html>

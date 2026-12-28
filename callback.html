@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OAuth Callback — Velox Studio</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">V</span>
+        <span>VELOX</span>
+        <span class="brand-pill">STUDIO</span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">Home</a>
+        <a href="./studio.html">Web Studio</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="./terms.html">Terms</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="callback-main">
+    <div class="callback-card">
+      <div class="eyebrow" id="statusBadge">OAuth 2.0 Redirect</div>
+      <h1 id="title" style="font-size:1.65rem;font-weight:800;margin-bottom:10px;">Checking authorization response...</h1>
+      <p id="subtitle" style="color:var(--muted);font-size:0.95rem;">Reading query parameters locally in your browser.</p>
+
+      <div id="codeBox" class="code-box hidden"></div>
+
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px;">
+        <button id="copyBtn" class="btn btn-primary hidden" type="button">Copy Authorization Code</button>
+        <a id="continueBtn" class="btn btn-primary hidden" href="./studio.html?oauth=connected">Continue to Velox Studio</a>
+        <a class="btn" href="./index.html">Back to Home</a>
+      </div>
+
+      <p id="copiedMsg" class="hidden" style="color:var(--ok);font-weight:700;font-size:0.88rem;margin-top:12px;">
+        Copied to clipboard!
+      </p>
+
+      <p style="color:var(--dim);font-size:0.82rem;margin-top:22px;">
+        This page handles redirect parameters 100% client-side in your browser and never stores authorization codes on a server.
+        Do not share authorization codes publicly.
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>&copy; 2026 Velox Studio. All rights reserved.</span>
+      <div class="footer-links">
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="https://github.com/tpro2030-cmd/velox-studio/issues" target="_blank" rel="noopener noreferrer">Support &amp; Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      const error = params.get("error");
+      const errorDesc = params.get("error_description");
+      const stateVal = params.get("state");
+
+      const statusBadge = document.getElementById("statusBadge");
+      const title = document.getElementById("title");
+      const subtitle = document.getElementById("subtitle");
+      const codeBox = document.getElementById("codeBox");
+      const copyBtn = document.getElementById("copyBtn");
+      const continueBtn = document.getElementById("continueBtn");
+      const copiedMsg = document.getElementById("copiedMsg");
+
+      if (error) {
+        statusBadge.textContent = "Authorization Cancelled";
+        title.textContent = "Sign-in was not completed";
+        subtitle.textContent = errorDesc || ("Authorization returned error: " + error);
+        return;
+      }
+
+      if (!code) {
+        statusBadge.textContent = "Callback Ready";
+        title.textContent = "OAuth Redirect Endpoint Ready";
+        subtitle.textContent = "No authorization code was found in this URL. Please initiate sign-in from Velox Studio.";
+        return;
+      }
+
+      statusBadge.textContent = "Authorization Successful";
+      title.textContent = "Creator account authorized";
+      subtitle.textContent = stateVal
+        ? "Authorization received (state: " + stateVal + "). Continue to Velox Studio or copy your short-lived code."
+        : "Continue to Velox Studio or copy your short-lived authorization code.";
+      codeBox.textContent = code;
+      codeBox.classList.remove("hidden");
+      copyBtn.classList.remove("hidden");
+      continueBtn.classList.remove("hidden");
+
+      copyBtn.addEventListener("click", async function () {
+        try {
+          await navigator.clipboard.writeText(code);
+          copiedMsg.classList.remove("hidden");
+          setTimeout(function () { copiedMsg.classList.add("hidden"); }, 2500);
+        } catch (err) {
+          const range = document.createRange();
+          range.selectNodeContents(codeBox);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
